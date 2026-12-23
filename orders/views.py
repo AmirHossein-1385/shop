@@ -14,7 +14,7 @@ from cart.cart import Cart
 from shop.models import DiscountUsage
 from .forms import VerifyPhoneForm , OrderCreateForm
 from django.contrib.auth import login
-from account.models import ShopUser, WalletTransaction
+from account.models import *
 from .models import OrderItem, Order, SuccessfulTransaction, ReturnRequest
 import random
 import io
@@ -26,6 +26,8 @@ import os
 from django.conf import settings
 import arabic_reshaper
 from bidi.algorithm import get_display
+import secrets
+import string
 
 
 def verify_phone(request):
@@ -42,6 +44,7 @@ def verify_phone(request):
             request.session['phone'] = phone
             # send sms (tokens)
             print("token:",tokens['token'])
+
             messages.success(request,'Verification code sent successfully')
             return redirect('orders:verify_code')
     else:
@@ -52,7 +55,13 @@ def verify_phone(request):
     return render(request, 'verify_phone.html',context)
 
 
+def generate_random_password(length=12):
+    characters = string.ascii_letters + string.digits
+    return ''.join(secrets.choice(characters) for _ in range(length))
+
+
 def verify_code(request):
+    password = generate_random_password()
     if request.method == 'POST':
         code = request.POST.get('code')
         if code:
@@ -68,9 +77,11 @@ def verify_code(request):
                 return redirect('orders:verify_phone')
 
             if code == verification_code:
-                user = ShopUser.objects.create_user(phone=phone, password='123456')
+                user = ShopUser.objects.create_user(phone=phone, password=password)
+                Wallet.objects.create(user=user)
                 print(user)
                 login(request, user)
+                print(password)
                 # send sms (password)
                 del request.session['verification_code']
                 del request.session['verification_code_time']
