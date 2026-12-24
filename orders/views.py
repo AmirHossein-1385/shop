@@ -308,19 +308,6 @@ def list_orders(request):
     orders = Order.objects.filter(buyer=user)
     return render(request,'list_orders.html',{'orders':orders})
 
-# @login_required
-# def order_detail(request,order_id):
-#     user = request.user
-#     order = get_object_or_404(Order,id=order_id,buyer=user)
-#     status_request = ReturnRequest.objects.filter(order_id=order_id).first()
-#     if order.buyer == user:
-#         context = {
-#             'order':order,
-#             'status_request':status_request
-#         }
-#         return render(request,'order_detail.html',context)
-#     else:
-#         return HttpResponse("You are not allowed to see this order")
 
 
 @login_required

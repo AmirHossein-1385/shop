@@ -53,7 +53,7 @@ def update_quantity(request):
     except:
         return JsonResponse({'success':False,'error':'item not found'})
 
-
+@require_POST
 def remove_item(request):
     itemid = request.POST.get('item_id')
     try:

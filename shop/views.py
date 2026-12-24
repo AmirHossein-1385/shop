@@ -114,6 +114,7 @@ def filter_products(request):
 
 
 @login_required
+@require_POST
 def save_product(request,product_id):
     user = request.user
     product = get_object_or_404(Product,id=product_id)

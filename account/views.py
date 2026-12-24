@@ -1,12 +1,14 @@
 from django.db.models import F
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, redirect
 from account.forms import Register, ChangePassword, WalletRecharge
 from .models import Wallet, WalletTransaction
 from django.db import transaction
+from django.views.decorators.http import require_POST
 # Create your views here.
 
+@require_POST
 def log_out(request):
     logout(request)
     return render(request,'account/registration/logout.html')
@@ -60,6 +62,7 @@ def wallet(request):
     return render(request,'account/wallet/wallet.html',context)
 
 @login_required
+@require_POST
 def wallet_recharge(request):
     if request.method == 'POST':
         form = WalletRecharge(request.POST)
