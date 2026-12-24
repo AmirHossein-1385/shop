@@ -331,11 +331,11 @@ def persian_text(text):
     text = arabic_reshaper.reshape(str(text))
     return get_display(text)
 
-
+@login_required
 def transaction_pdf(request,order_id):
     buffer = io.BytesIO()
     p = canvas.Canvas(buffer)
-    order = Order.objects.get(id=order_id)
+    order = get_object_or_404(Order,id=order_id,buyer=request.user)
 
     p.setFont("Vazirmatn", 12)
     p.drawString(50, 570, persian_text(f"نام و نام خانواگی:{order.first_name} {order.last_name}"))
@@ -350,9 +350,10 @@ def transaction_pdf(request,order_id):
     buffer.seek(0)
     return FileResponse(buffer, as_attachment=True, filename="transaction.pdf")
 
-
+@login_required
+@require_POST
 def order_return(request,order_id):
-    order = get_object_or_404(Order, id=order_id)
+    order = get_object_or_404(Order, id=order_id,buyer=request.user)
     if order.delivery_time:
         return_period = order.delivery_time + timedelta(days=7)
         if return_period < timezone.now():
