@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
@@ -125,7 +126,7 @@ def save_product(request,product_id):
 
     return JsonResponse({'save':save})
 
-
+@login_required
 def list_saved_products(request):
     user = request.user
     products = user.saved_products.all()
@@ -135,7 +136,8 @@ def list_saved_products(request):
     }
     return render(request,'shop/saved_products.html',context)
 
-
+@login_required
+@require_POST
 def apply_code(request):
     if request.method == 'POST':
         code = request.POST.get('code')
@@ -176,6 +178,7 @@ def search(request):
 
 
 @login_required
+@require_POST
 def comment(request,product_id):
     product = get_object_or_404(Product,id=product_id)
     if request.method == 'POST':

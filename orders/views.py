@@ -302,6 +302,7 @@ def order_create(request):
 #----------------------------------------------------------------------
 
 
+@login_required
 def list_orders(request):
     user = request.user
     orders = Order.objects.filter(buyer=user)
@@ -369,7 +370,7 @@ def order_return(request,order_id):
 
     return redirect('orders:order_detail',order_id=order_id)
 
-
+@login_required
 def payment(request):
     return render(request,'payment.html')
 
