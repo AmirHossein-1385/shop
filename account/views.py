@@ -2,7 +2,7 @@ from django.db.models import F
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
-from account.forms import Register, ChangePassword, WalletRecharge
+from account.forms import Register, WalletRecharge
 from .models import Wallet, WalletTransaction
 from django.db import transaction
 from django.views.decorators.http import require_POST
@@ -34,24 +34,6 @@ def register(request):
         'form':form
     }
     return render(request,'account/registration/register.html',context)
-
-@login_required
-def change_password(request):
-    if request.method == 'POST':
-        form = ChangePassword(request.POST)
-        if form.is_valid():
-            new_password = form.cleaned_data.get('new_password')
-            user = request.user
-            user.set_password(new_password)
-            user.save()
-            return render(request,'account/registration/change_password_done.html')
-    else:
-        form = ChangePassword()
-
-    context = {
-        'form':form
-    }
-    return render(request,'account/registration/change_password.html',context)
 
 @login_required
 def wallet(request):

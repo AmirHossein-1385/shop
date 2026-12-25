@@ -46,6 +46,13 @@
                     </span>
                 </a>
 
+                <a href="{% url 'account:password_change' %}" class="header-action">
+                    <span class="action-content">
+                        <span class="action-title">تغییر رمز عبور</span>
+                        <span class="action-description">امنیت حساب من</span>
+                    </span>
+                </a>
+
                 <form action="{% url 'account:logout' %}" method="post">
                     {% csrf_token %}
                     <button type="submit" class="account-button">خروج</button>

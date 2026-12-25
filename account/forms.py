@@ -3,6 +3,7 @@ from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from .models import ShopUser, WalletTransaction
 
 
+
 class ShopUserCreationForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = ShopUser
@@ -79,20 +80,6 @@ class Register(forms.ModelForm):
             if not phone.startswith('09'):
                 raise forms.ValidationError('he phone number must start with 09.')
             return phone
-
-
-class ChangePassword(forms.Form):
-    new_password = forms.CharField(max_length=100,label='Password', widget=forms.PasswordInput)
-    repeat_password = forms.CharField(max_length=100,label='Repeat Password', widget=forms.PasswordInput)
-
-
-    def clean(self):
-        cleaned_data = super().clean()
-        new_password = cleaned_data.get('new_password')
-        repeat_password = cleaned_data.get('repeat_password')
-        if new_password != repeat_password:
-            raise forms.ValidationError('Passwords do not match.')
-        return cleaned_data
 
 
 class WalletRecharge(forms.ModelForm):
