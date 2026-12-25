@@ -65,33 +65,38 @@ def verify_code(request):
     if request.method == 'POST':
         code = request.POST.get('code')
         if code:
-            verification_code = request.session['verification_code']
-            phone = request.session['phone']
-            code_time = datetime.fromisoformat(request.session['verification_code_time'])
-            expire_time = code_time + timedelta(minutes=1)
-            if timezone.now() > expire_time:
-                del request.session['verification_code']
-                del request.session['verification_code_time']
-                del request.session['phone']
-                messages.error(request,'کد منقضی شده هست لطفا دوباره شماره رو وارد کنید')
+            try:
+                verification_code = request.session['verification_code']
+                phone = request.session['phone']
+                code_time = datetime.fromisoformat(request.session['verification_code_time'])
+                expire_time = code_time + timedelta(minutes=1)
+                if timezone.now() > expire_time:
+                    del request.session['verification_code']
+                    del request.session['verification_code_time']
+                    del request.session['phone']
+                    messages.error(request,'کد منقضی شده هست لطفا دوباره شماره رو وارد کنید')
+                    return redirect('orders:verify_phone')
+
+                if code == verification_code:
+                    user = ShopUser.objects.create_user(phone=phone, password=password)
+                    Wallet.objects.create(user=user)
+                    print(user)
+                    login(request, user)
+                    print(password)
+                    # send sms (password)
+                    del request.session['verification_code']
+                    del request.session['verification_code_time']
+                    del request.session['phone']
+                    return redirect('orders:order_create')
+
+                else:
+                    messages.error(request,'Invalid verification code')
+            except KeyError:
+                messages.error(request,'Verification code does not exist')
                 return redirect('orders:verify_phone')
 
-            if code == verification_code:
-                user = ShopUser.objects.create_user(phone=phone, password=password)
-                Wallet.objects.create(user=user)
-                print(user)
-                login(request, user)
-                print(password)
-                # send sms (password)
-                del request.session['verification_code']
-                del request.session['verification_code_time']
-                del request.session['phone']
-                return redirect('orders:order_create')
-
-            else:
-                messages.error(request,'Invalid verification code')
-
     return render(request,'verify_code.html')
+
 
 @login_required
 def order_create(request):
