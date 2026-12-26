@@ -184,7 +184,7 @@ Never commit your actual `.env` file or sensitive credentials to version control
 ## ⚠️ Project Notes
 
 - This project is developed for educational and portfolio purposes.
-- The payment workflow uses a sandbox/demo implementation and does not process real payments.
+- Wallet recharge and payment workflows use a sandbox/demo implementation and do not involve real financial transactions.
 - SMS verification is not connected to a live SMS provider.
 - PostgreSQL must be configured locally before running the application.
 - External services require their own credentials and configuration.
