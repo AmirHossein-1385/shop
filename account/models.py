@@ -32,7 +32,7 @@ class ShopUser(AbstractBaseUser, PermissionsMixin):
     phone = models.CharField(max_length=50, unique=True)
     first_name = models.CharField(max_length=50)
     last_name = models.CharField(max_length=50)
-    email = models.EmailField(max_length=150, unique=True,null=True,blank=True)
+    email = models.EmailField(max_length=150, unique=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     date_joined = jmodels.jDateTimeField(default=timezone.now)

@@ -52,11 +52,12 @@ class ShopUserChangeForm(UserChangeForm):
 
 class Register(forms.ModelForm):
         phone = forms.CharField(max_length=100)
+        email = forms.EmailField(label='Email')
         password1 = forms.CharField(max_length=100,label='Password', widget=forms.PasswordInput)
-        password2 = forms.CharField(max_length=100,label='repeat password',widget=forms.PasswordInput)
+        password2 = forms.CharField(max_length=100,label='Repeat password',widget=forms.PasswordInput)
         class Meta:
             model = ShopUser
-            fields = ['first_name','last_name']
+            fields = ['first_name','last_name','email']
 
         def clean(self):
             cleaned_data = super().clean()
