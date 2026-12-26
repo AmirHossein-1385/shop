@@ -44,7 +44,6 @@ def wallet(request):
     return render(request,'account/wallet/wallet.html',context)
 
 @login_required
-@require_POST
 def wallet_recharge(request):
     if request.method == 'POST':
         form = WalletRecharge(request.POST)
