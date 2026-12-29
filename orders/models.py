@@ -3,6 +3,7 @@ from django_jalali.db import models as jmodels
 from django.db import models
 from account.models import ShopUser
 from shop.models import Product
+from decimal import Decimal
 
 
 # Create your models here.
@@ -48,14 +49,18 @@ class Order(models.Model):
     def get_post_cost(self):
         weight = sum(item.get_weight() for item in self.items.all())
         if weight < 1000:
-            return 20000
+            return 0
         elif  1000 <= weight <= 2000:
             return 30000
         else:
             return 50000
 
-    def get_final_cost(self):
-        price = self.get_post_cost() + self.get_total_cost()
+    def get_final_cost(self,discount=None):
+        if discount is not None:
+            discount = Decimal(discount)
+            price = self.get_total_cost() - (discount * self.get_total_cost())/100 + self.get_post_cost()
+        else:
+            price = self.get_post_cost() + self.get_total_cost()
         return price
 
 class OrderItem(models.Model):
@@ -77,6 +82,8 @@ class OrderItem(models.Model):
 
 class SuccessfulTransaction(models.Model):
     order = models.ForeignKey(Order, related_name='transactions', on_delete=models.CASCADE)
+    original_amount = models.PositiveIntegerField(default=0)
+    discount_amount = models.PositiveIntegerField(default=0)
     amount = models.PositiveIntegerField(default=0)
     transaction_id = models.CharField(max_length=100)
     created = jmodels.jDateTimeField(auto_now_add=True)

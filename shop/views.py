@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.contrib import messages
 from .forms import *
 from .filters import filter_by_price
+from cart.cart import Cart
 # Create your views here.
 
 def product_list(request, category_slug=None):
@@ -140,6 +141,7 @@ def list_saved_products(request):
 @login_required
 @require_POST
 def apply_code(request):
+    cart = Cart(request)
     if request.method == 'POST':
         code = request.POST.get('code')
         discount_code = DiscountCode.objects.filter(code=code).first()
@@ -155,13 +157,14 @@ def apply_code(request):
         current_code = request.session.get('discount_code')
 
         if current_code == discount_code.code:
-            messages.error(request, 'This code has already been applied.')
+            messages.error(request, 'This code has already been applied')
         else:
             if DiscountUsage.objects.filter(discount=discount_code, user=request.user).exists():
-                messages.error(request, 'You have already used the discount code.')
+                messages.error(request, 'You have already used the discount code')
                 return redirect('cart:card_detail')
             request.session['discount_code'] = discount_code.code
-            messages.success(request, 'Discount code applied successfully')
+            if len(cart) == 1:
+                messages.success(request, 'Discount code applied successfully')
 
     return redirect('cart:card_detail')
 

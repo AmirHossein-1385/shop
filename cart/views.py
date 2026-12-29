@@ -1,10 +1,9 @@
-from django.contrib.messages.api import success
 from django.shortcuts import render, get_object_or_404
 from django.http import JsonResponse
 from shop.models import Product
 from .cart import Cart
 from django.views.decorators.http import require_POST
-from kavenegar import *
+from django.contrib import messages
 # Create your views here.
 
 
@@ -27,7 +26,15 @@ def add_to_cart(request, product_id):
 
 def card_detail(request):
     cart = Cart(request)
-    return render(request, 'cart/card_detail.html',{'cart':cart})
+    quantity_products = len(cart)
+    discount_applied = bool(request.session.get('discount_code'))
+
+    context = {
+        'cart': cart,
+        'quantity_products': quantity_products,
+        'discount_applied': discount_applied
+    }
+    return render(request, 'cart/card_detail.html',context)
 
 @require_POST
 def update_quantity(request):

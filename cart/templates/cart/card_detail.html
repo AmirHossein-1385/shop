@@ -18,15 +18,23 @@
         </div>
     </header>
 
-    {% if messages %}
-        <div class="cart-messages">
+    <div class="cart-messages">
+
+        {% if messages %}
             {% for message in messages %}
                 <div class="cart-message {{ message.tags }}">
                     {{ message }}
                 </div>
             {% endfor %}
+        {% endif %}
+
+        <div id="discount-warning"
+             class="cart-message error"
+             style="display: none;">
+            You can order only one product using the discount code.
         </div>
-    {% endif %}
+
+    </div>
 
     <div class="cart-layout">
 
@@ -211,6 +219,19 @@
 <script>
     $(document).ready(function () {
 
+        const discountApplied = {{ discount_applied|yesno:"true,false" }};
+
+        function checkDiscountQuantity(quantity) {
+            if (discountApplied && quantity > 1) {
+                $('#discount-warning').show();
+            } else {
+                $('#discount-warning').hide();
+            }
+        }
+
+        // بررسی تعداد هنگام ورود به صفحه
+        checkDiscountQuantity({{ quantity_products }});
+
         $('.quantity-add').on('click', function () {
             updateQuantity(
                 $(this).closest('.product-item').data('item-id'),
@@ -242,12 +263,18 @@
                 },
                 success: function (response) {
                     if (response.success) {
+
                         $('#item_count').text(response.item_count);
                         $('#total_price').text(response.final_price);
+
                         $('.item-quantity-' + itemId).text(response.quantity);
                         $('.item-total-' + itemId).text(response.total);
+
                         $('#item-total-price').text(response.total_price);
                         $('#item-final-price').text(response.final_price);
+
+                        checkDiscountQuantity(response.item_count);
+
                     } else {
                         alert('خطا در به‌روزرسانی تعداد محصول');
                     }
@@ -268,16 +295,21 @@
                 },
                 success: function (response) {
                     if (response.success) {
+
                         $('#item_count').text(response.item_count);
                         $('#total_price').text(response.final_price || response.total_price);
+
                         $('#item-total-price').text(response.total_price);
                         $('#item-final-price').text(response.final_price);
 
                         $('.product-item[data-item-id="' + itemId + '"]').remove();
 
+                        checkDiscountQuantity(response.item_count);
+
                         if ($('.product-item').length === 0) {
                             location.reload();
                         }
+
                     } else {
                         alert('خطا در حذف محصول');
                     }

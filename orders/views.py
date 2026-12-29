@@ -5,7 +5,7 @@ import uuid
 from shop.models import Product
 from shop.models import DiscountCode
 from django.views.decorators.http import require_POST
-from django.utils import timezone
+from decimal import Decimal
 from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -320,13 +320,15 @@ def order_detail(request,order_id):
     user = request.user
     order = get_object_or_404(Order,id=order_id)
     status_request = ReturnRequest.objects.filter(order_id=order_id).first()
+    order_transaction = SuccessfulTransaction.objects.filter(order=order).order_by('-created').first()
 
     if order.buyer != user:
         return HttpResponse("You are not allowed to see this order")
 
     context = {
         'order':order,
-        'status_request':status_request
+        'status_request':status_request,
+        'order_transaction':order_transaction
     }
     return render(request,'order_detail.html',context)
 
@@ -385,6 +387,69 @@ def payment(request):
     return render(request,'payment.html')
 
 
+# @login_required
+# @require_POST
+# def payment_wallet(request):
+#     order_id = request.session.get('order_id')
+#
+#     if not order_id:
+#         return redirect('orders:list_orders')
+#
+#     with transaction.atomic():
+#         order = get_object_or_404(
+#             Order.objects.select_for_update(),
+#             id=order_id,
+#             buyer=request.user,
+#         )
+#
+#         if order.paid:
+#             return redirect('orders:successful_payment')
+#
+#         wallet = request.user.wallet.__class__.objects.select_for_update().get(
+#             pk=request.user.wallet.pk
+#         )
+#
+#         price_total = order.get_final_cost()
+#
+#         if wallet.balance < price_total:
+#             return redirect('orders:payment_failed')
+#
+#         wallet.balance -= price_total
+#         wallet.save(update_fields=['balance'])
+#
+#         for item in order.items.all():
+#             item.product.inventory -= item.quantity
+#             item.product.save(update_fields=['inventory'])
+#
+#
+#         order.paid = True
+#         order.save(update_fields=['paid'])
+#         SuccessfulTransaction.objects.create(order_id=order.id,amount=price_total,transaction_id=uuid.uuid4().hex)
+#         discount_code = request.session.get('discount_code')
+#
+#         if discount_code:
+#             discount = DiscountCode.objects.filter(
+#                 code=discount_code
+#             ).first()
+#
+#             if discount:
+#                 DiscountUsage.objects.create(
+#                     order=order,
+#                     discount=discount,
+#                     user=request.user
+#                 )
+#         WalletTransaction.objects.create(wallet=wallet,amount=price_total,type='purchase')
+#
+#         request.session.pop('order_id',None)
+#         request.session.pop('cart',None)
+#         request.session.pop('discount_code',None)
+#
+#
+#
+#     return redirect('orders:successful_payment')
+
+
+
 @login_required
 @require_POST
 def payment_wallet(request):
@@ -394,6 +459,7 @@ def payment_wallet(request):
         return redirect('orders:list_orders')
 
     with transaction.atomic():
+
         order = get_object_or_404(
             Order.objects.select_for_update(),
             id=order_id,
@@ -407,22 +473,14 @@ def payment_wallet(request):
             pk=request.user.wallet.pk
         )
 
-        price_total = order.get_final_cost()
 
-        if wallet.balance < price_total:
-            return redirect('orders:payment_failed')
+        original_amount = Decimal(order.get_total_cost())
+        shipping_cost = Decimal(order.get_post_cost())
 
-        wallet.balance -= price_total
-        wallet.save(update_fields=['balance'])
-
-        for item in order.items.all():
-            item.product.inventory -= item.quantity
-            item.product.save(update_fields=['inventory'])
+        discount_amount = Decimal('0')
+        discount = None
 
 
-        order.paid = True
-        order.save(update_fields=['paid'])
-        SuccessfulTransaction.objects.create(order_id=order.id,amount=price_total,transaction_id=uuid.uuid4().hex)
         discount_code = request.session.get('discount_code')
 
         if discount_code:
@@ -431,21 +489,76 @@ def payment_wallet(request):
             ).first()
 
             if discount:
-                DiscountUsage.objects.create(
-                    order=order,
-                    discount=discount,
-                    user=request.user
+                discount_percent = Decimal(discount.discount)
+
+                discount_amount = (
+                    original_amount * discount_percent / Decimal('100')
                 )
-        WalletTransaction.objects.create(wallet=wallet,amount=price_total,type='purchase')
-
-        request.session.pop('order_id',None)
-        request.session.pop('cart',None)
-        request.session.pop('discount_code',None)
 
 
+        price_total = (
+            original_amount - discount_amount + shipping_cost
+        )
+
+
+        if wallet.balance < price_total:
+            SuccessfulTransaction.objects.create(
+                order=order,
+                original_amount=original_amount,
+                discount_amount=discount_amount,
+                amount=price_total,
+                transaction_id=uuid.uuid4().hex
+            )
+            return redirect('orders:payment_failed')
+
+
+        for item in order.items.select_related('product'):
+            if item.product.inventory < item.quantity:
+                return redirect('orders:payment_failed')
+
+
+        wallet.balance -= price_total
+        wallet.save(update_fields=['balance'])
+
+
+        if discount:
+            DiscountUsage.objects.create(
+                order=order,
+                discount=discount,
+                user=request.user
+            )
+
+
+        for item in order.items.select_related('product'):
+            item.product.inventory -= item.quantity
+            item.product.save(update_fields=['inventory'])
+
+
+        order.paid = True
+        order.save(update_fields=['paid'])
+
+
+        SuccessfulTransaction.objects.create(
+            order=order,
+            original_amount=original_amount,
+            discount_amount=discount_amount,
+            amount=price_total,
+            transaction_id=uuid.uuid4().hex
+        )
+
+
+        WalletTransaction.objects.create(
+            wallet=wallet,
+            amount=price_total,
+            type='purchase'
+        )
+
+    # پاک کردن اطلاعات سشن بعد از پرداخت موفق
+    request.session.pop('order_id', None)
+    request.session.pop('cart', None)
+    request.session.pop('discount_code', None)
 
     return redirect('orders:successful_payment')
-
 
 
 @login_required
